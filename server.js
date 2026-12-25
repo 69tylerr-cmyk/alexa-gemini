@@ -26,7 +26,7 @@ const requestType = req.body?.request?.type;
 
 if (requestType === "LaunchRequest") {
   return res.json(
-    alexaResponse("أهلًا بك، قل اسأل متبوعًا بسؤالك.", false)
+    alexaResponse("\u0623\u0647\u0644\u064b\u0627 \u0628\u0643\u060c \u0642\u0644 \u0627\u0633\u0623\u0644 \u0645\u062a\u0628\u0648\u0639\u064b\u0627 \u0628\u0633\u0624\u0627\u0644\u0643.", false)
   );
 }
 
@@ -34,7 +34,7 @@ if (requestType === "IntentRequest") {
   const intentName = req.body.request.intent?.name;
 
   if (intentName === "AMAZON.StopIntent" || intentName === "AMAZON.CancelIntent") {
-    return res.json(alexaResponse("مع السلامة.", true));
+    return res.json(alexaResponse("\u0645\u0639 \u0627\u0644\u0633\u0644\u0627\u0645\u0629.", true));
   }
 
   if (intentName === "AskAIIntent") {
@@ -44,18 +44,22 @@ if (requestType === "IntentRequest") {
 
     if (!query) {
       return res.json(
-        alexaResponse("لم أسمع سؤالك بوضوح، جرّب مرة ثانية.", false)
+        alexaResponse("\u0644\u0645 \u0623\u0633\u0645\u0639 \u0633\u0624\u0627\u0644\u0643 \u0628\u0648\u0636\u0648\u062d\u060c \u062c\u0631\u0651\u0628 \u0645\u0631\u0629 \u062b\u0627\u0646\u064a\u0629.", false)
       );
     }
 
     if (!GEMINI_API_KEY) {
       return res.json(
-        alexaResponse("مفتاح جيميناي غير مضبوط في الخادم.", true)
+        alexaResponse("\u0645\u0641\u062a\u0627\u062d \u062c\u064a\u0645\u064a\u0646\u0627\u064a \u063a\u064a\u0631 \u0645\u0636\u0628\u0648\u0637 \u0641\u064a \u0627\u0644\u062e\u0627\u062f\u0645.", true)
       );
     }
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 6500);
+
+    const promptText =
+      "Answer in simple Arabic suitable for voice output in fewer than three short sentences: " +
+      String(query);
 
     const apiRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
@@ -64,15 +68,7 @@ if (requestType === "IntentRequest") {
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text: أجب بالعربية الفصحى المبسطة وبإيجاز مناسب للنطق الصوتي في أقل من ثلاث جمل: ${query}
-                }
-              ]
-            }
-          ]
+          contents: [{ parts: [{ text: promptText }] }]
         })
       }
     );
@@ -81,23 +77,23 @@ if (requestType === "IntentRequest") {
 
     if (!apiRes.ok) {
       return res.json(
-        alexaResponse("تعذر الوصول إلى خدمة جيميناي حاليًا.", true)
+        alexaResponse("\u062a\u0639\u0630\u0631 \u0627\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 \u062e\u062f\u0645\u0629 \u062c\u064a\u0645\u064a\u0646\u0627\u064a \u062d\u0627\u0644\u064a\u064b\u0627.", true)
       );
     }
 
     const data = await apiRes.json();
     const answer =
       data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
-      "لم أتمكن من صياغة إجابة الآن.";
+      "\u0644\u0645 \u0623\u062a\u0645\u0643\u0646 \u0645\u0646 \u0635\u064a\u0627\u063a\u0629 \u0625\u062c\u0627\u0628\u0629 \u0627\u0644\u0622\u0646.";
 
     return res.json(alexaResponse(answer, false));
   }
 }
 
-return res.json(alexaResponse("تم استلام الطلب.", true));
+return res.json(alexaResponse("\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u0627\u0644\u0637\u0644\u0628.", true));
 } catch (err) {
 return res.json(
-alexaResponse("تأخر الرد من الخادم، حاول بسؤال أقصر.", true)
+alexaResponse("\u062a\u0623\u062e\u0631 \u0627\u0644\u0631\u062f \u0645\u0646 \u0627\u0644\u062e\u0627\u062f\u0645\u060c \u062d\u0627\u0648\u0644 \u0628\u0633\u0624\u0627\u0644 \u0623\u0642\u0635\u0631.", true)
 );
 }
 });
